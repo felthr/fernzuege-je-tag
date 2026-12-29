@@ -121,21 +121,26 @@ def build(day: date, now: datetime) -> str:
     return write(day, stops, changes, now)
 
 
-def is_final(day: date) -> bool:
+def final_time(day: date) -> datetime:
+    return datetime.combine(next_day(day), FINAL_HOUR)
+
+
+def is_due(day: date, now: datetime) -> bool:
+    """Until there is a file, and once more when it can be final."""
     if not path(day).exists():
-        return False
-    updated = json.loads(path(day).read_text(encoding="utf-8"))["updated"]
-    return datetime.fromisoformat(updated) >= datetime.combine(next_day(day), FINAL_HOUR)
+        return True
+    updated = datetime.fromisoformat(json.loads(path(day).read_text(encoding="utf-8"))["updated"])
+    return updated < final_time(day) <= now
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("days", nargs="*", type=date.fromisoformat, help="default: the last days that are not final")
+    parser.add_argument("days", nargs="*", type=date.fromisoformat, help="default: the last days that are due")
     arguments = parser.parse_args()
     now = datetime.now(timezone.utc)
     recent = [now.date() - timedelta(days=back) for back in range(DAYS_BACK, 0, -1)]
     problems = 0
-    for day in arguments.days or [day for day in recent if not is_final(day)]:
+    for day in arguments.days or [day for day in recent if is_due(day, now)]:
         try:
             print(build(day, now), flush=True)
         except (OSError, RuntimeError, ElementTree.ParseError) as error:
@@ -144,8 +149,9 @@ def main() -> int:
     for file in FOLDER.glob("*.json"):
         if date.fromisoformat(file.stem) < now.date() - timedelta(days=DAYS_KEPT):
             file.unlink()
-    # GitHub sends a mail about a failed run. The source may be late once, so older gaps do not count.
-    return 1 if problems and not path(now.date() - timedelta(days=1)).exists() else 0
+    # GitHub sends a mail about a failed run. The source may be late in the morning, and older gaps do not count.
+    yesterday = recent[-1]
+    return 1 if problems and now >= final_time(yesterday) and not path(yesterday).exists() else 0
 
 
 if __name__ == "__main__":

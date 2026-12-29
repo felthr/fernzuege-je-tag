@@ -1,7 +1,11 @@
+import json
 import unittest
 from datetime import date, datetime, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from build import read_changes, read_stops
+from build import is_due, read_changes, read_stops
 from zuege import Change, Event, Stop, content, german_time, keep_latest, station_name
 
 DAY = date(2026, 12, 27)
@@ -102,6 +106,16 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(changes, {
             "-7-2612271602-6": Change(at(20), Event(None, True), Event(at(18, 20), False)),
         })
+
+    def test_a_day_is_built_in_the_morning_and_once_more_when_it_is_final(self):
+        morning, noon, later = (datetime(2026, 12, 28, hour, 41, tzinfo=timezone.utc) for hour in (6, 10, 12))
+        with TemporaryDirectory() as folder, patch("zuege.FOLDER", Path(folder)):
+            file = Path(folder) / "2026-12-27.json"
+            self.assertTrue(is_due(DAY, morning))
+            file.write_text(json.dumps({"updated": "2026-12-28T04:41:00Z"}))
+            self.assertEqual([is_due(DAY, morning), is_due(DAY, noon)], [False, True])
+            file.write_text(json.dumps({"updated": "2026-12-28T10:41:00Z"}))
+            self.assertFalse(is_due(DAY, later))
 
 
 def table(rows: list[tuple]) -> bytes:
