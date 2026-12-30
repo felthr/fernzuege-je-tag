@@ -2,9 +2,9 @@ name: Züge der letzten Tage
 
 on:
   schedule:
-    # The source asks the DB around 1, 3, 9, 15, 19 and 21 UTC and needs up to 40 minutes. GitHub starts late or skips
-    # a run now and then, so there are several. A run without anything to do changes nothing.
-    - cron: "41 4,6,8,10,12 * * *"
+    # GitHub skips most scheduled runs and starts the others hours late, so there are many. build.py knows when the
+    # source is ready, and a run without anything to do changes nothing.
+    - cron: "37 1-16 * * *"
   # Shows at once whether a change to the scripts works.
   push:
     branches: [main]

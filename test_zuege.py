@@ -108,10 +108,10 @@ class SourceTests(unittest.TestCase):
         })
 
     def test_a_day_is_built_in_the_morning_and_once_more_when_it_is_final(self):
-        morning, noon, later = (datetime(2026, 12, 28, hour, 41, tzinfo=timezone.utc) for hour in (6, 10, 12))
+        night, morning, noon, later = (datetime(2026, 12, 28, hour, 41, tzinfo=timezone.utc) for hour in (2, 6, 10, 12))
         with TemporaryDirectory() as folder, patch("zuege.FOLDER", Path(folder)):
             file = Path(folder) / "2026-12-27.json"
-            self.assertTrue(is_due(DAY, morning))
+            self.assertEqual([is_due(DAY, night), is_due(DAY, morning)], [False, True])
             file.write_text(json.dumps({"updated": "2026-12-28T04:41:00Z"}))
             self.assertEqual([is_due(DAY, morning), is_due(DAY, noon)], [False, True])
             file.write_text(json.dumps({"updated": "2026-12-28T10:41:00Z"}))

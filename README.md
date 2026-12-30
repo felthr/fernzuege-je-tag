@@ -35,4 +35,4 @@ python build.py 2026-12-27     # ein bestimmter Tag
 python backfill.py 2026-11     # ein ganzer Monat aus den Monatstabellen der Quelle
 ```
 
-`daily.yml` startet `build.py` mehrmals am Vormittag, weil GitHub Läufe manchmal verspätet oder gar nicht startet. Die Datei für den Vortag entsteht beim ersten Lauf und noch einmal nach 10 Uhr UTC, wenn auch die Nachtzüge angekommen sind. Fehlt sie dann immer noch, schlägt der Lauf fehl, und GitHub schickt eine Mail.
+`daily.yml` startet `build.py` stündlich, weil GitHub viele geplante Läufe auslässt und andere erst Stunden später startet. Die Datei für den Vortag entsteht beim ersten Lauf nach 4 Uhr UTC und noch einmal nach 10 Uhr UTC, wenn auch die Nachtzüge angekommen sind. Fehlt sie dann immer noch, schlägt der Lauf fehl, und GitHub schickt eine Mail.

@@ -24,6 +24,8 @@ SITE = "https://huggingface.co"
 ATTEMPTS = 5
 DAYS_BACK = 5
 DAYS_KEPT = 400
+# The source asks around 3 UTC, when nearly all trains of the day before have arrived.
+FIRST_HOUR = time(4, tzinfo=timezone.utc)
 # From then on the trains of the night have arrived and the source has asked again.
 FINAL_HOUR = time(10, tzinfo=timezone.utc)
 IS_LONG_DISTANCE = re.compile(' c="(?:' + "|".join(sorted(LONG_DISTANCE)) + ')"')
@@ -121,6 +123,10 @@ def build(day: date, now: datetime) -> str:
     return write(day, stops, changes, now)
 
 
+def first_time(day: date) -> datetime:
+    return datetime.combine(next_day(day), FIRST_HOUR)
+
+
 def final_time(day: date) -> datetime:
     return datetime.combine(next_day(day), FINAL_HOUR)
 
@@ -128,7 +134,7 @@ def final_time(day: date) -> datetime:
 def is_due(day: date, now: datetime) -> bool:
     """Until there is a file, and once more when it can be final."""
     if not path(day).exists():
-        return True
+        return first_time(day) <= now
     updated = datetime.fromisoformat(json.loads(path(day).read_text(encoding="utf-8"))["updated"])
     return updated < final_time(day) <= now
 
